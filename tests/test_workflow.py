@@ -10,7 +10,7 @@ from agentcut.project import Project, digest, get, probe, put, run
 
 @pytest.fixture
 def job(tmp_path):
-    project = Project(tmp_path / "workspace", "镜头 A", True)
+    project = Project(tmp_path / "workspace", "镜头 A", True, "zh-CN")
     folder = tmp_path / "raw"
     folder.mkdir()
     p = folder / "素材 one.mp4"
@@ -169,3 +169,83 @@ def test_no_master_export(monkeypatch):
     with pytest.raises(SystemExit) as error:
         main()
     assert error.value.code == 2
+
+
+def test_personal_styles(job, capsys):
+    from agentcut import styles
+
+    project, source = job
+    build(project)
+    code = digest(project.review / "V001/cut.json")[:8]
+    capsys.readouterr()
+    styles.show(project)
+    assert not capsys.readouterr().out
+
+    def save(title):
+        return styles.save(
+            project,
+            "V001",
+            code,
+            title,
+            "手作动作放在音乐重拍上",
+            ["Keep the full gesture."],
+        )
+
+    with pytest.raises(ValueError):
+        save("手作轻爵士")
+    deliver(project, "V001", code, False, None)
+    assert "Skill" in capsys.readouterr().out
+    assert not styles.available(project)
+    folder = save("手作轻爵士")
+    assert source.name not in (folder / "SKILL.md").read_text()
+    assert str(source.parent) not in (folder / "SKILL.md").read_text()
+    assert "手作轻爵士" in (folder / "agents/openai.yaml").read_text()
+    second = Project(project.path.parent, "New", True, "en-US")
+    styles.show(second)
+    assert second.text["one_style"] in capsys.readouterr().out
+    with pytest.raises(ValueError):
+        save("手作轻爵士")
+    with pytest.raises(ValueError):
+        save("No Chinese")
+    save(None)
+    styles.show(second)
+    choices = capsys.readouterr().out
+    assert (
+        second.text["many_styles"] in choices
+        and "手作轻爵士" in choices
+        and "竖屏轻快短切" in choices
+    )
+    assert not styles.active(second)
+    styles.choose(second, "手作轻爵士")
+    second.add([source.parent])
+    second = Project(project.path.parent, "New")
+    assert styles.active(second)["title"] == "手作轻爵士"
+    put(second.plan, {"clips": [{"file": str(source), "in": 0, "frames": 20}]})
+    build(second)
+    snapshot = get(second.review / "V001/cut.json")
+    assert snapshot["plan"]["canvas"] == [1080, 1920]
+    assert snapshot["style"]["title"] == "手作轻爵士"
+    styles.choose(second, "none")
+    assert not styles.active(second)
+
+
+def test_legacy_layout_and_language(job):
+    from agentcut.i18n import catalog
+
+    project, source = job
+    assert catalog("en-US").keys() == catalog("zh-CN").keys()
+    put(project.config, {"sources": [str(source.parent)]})
+    old = Project(project.path.parent, project.path.name)
+    assert old.lang == "zh-CN" and old.plan == project.plan
+    override = Project(project.path.parent, project.path.name, lang="en-US")
+    assert override.plan == old.plan
+    assert (
+        "Reference storyboard"
+        in reference(override, source).with_name("index.html").read_text()
+    )
+    assert "参考片分镜" in reference(old, source).with_name("index.html").read_text()
+    assert Project(project.path.parent, project.path.name).lang == "zh-CN"
+    Project(project.path.parent, project.path.name, True, "en-US")
+    switched = Project(project.path.parent, project.path.name)
+    assert switched.lang == "en-US" and switched.media(str(source)) == source
+    assert switched.plan == old.plan and switched.layout["review"] == "审片.html"

@@ -7,6 +7,8 @@ import time
 import uuid
 from pathlib import Path
 
+from . import styles
+from .i18n import LANGUAGES, catalog
 from .project import check, digest, get, probe, put, run
 
 
@@ -25,14 +27,17 @@ def build(project):
     """Render only the lightweight review proxy. Drafts reference original media."""
     snapshot = digest(project.plan)
     plan = get(project.plan)
+    style = styles.active(project)
+    if style:
+        plan.setdefault("canvas", style["canvas"])
     clips = plan["clips"]
-    check(clips, "缺少镜头")
+    check(clips, project.text["empty"])
     files = records(project, plan)
     w, h = plan.get("canvas", [2160, 3840])
     check(
         (w, h)
         in [(2160, 3840), (3840, 2160), (1080, 1920), (1920, 1080), (1080, 1080)],
-        "画幅不支持",
+        project.text["canvas"],
     )
     W, H = (540, 960) if h > w else ((960, 540) if w > h else (720, 720))
     total = 0
@@ -43,7 +48,7 @@ def build(project):
             (x for x in files[k][3]["streams"] if x["codec_type"] == "video"), None
         )
         check(
-            stream is not None and 0 <= c.get("volume", 0) <= 2, "请检查镜头类型或音量"
+            stream is not None and 0 <= c.get("volume", 0) <= 2, project.text["volume"]
         )
         end = float(stream.get("duration", files[k][3]["format"]["duration"]))
         check(
@@ -51,9 +56,9 @@ def build(project):
             and n > 0
             and 0 <= c["in"]
             and c["in"] + n / 30 <= end + 0.001,
-            "源片范围错误 " + k,
+            project.text["range"] + k,
         )
-        check(c.get("rotate", 0) in [0, 90, -90, 180], "旋转角度错误")
+        check(c.get("rotate", 0) in [0, 90, -90, 180], project.text["rotation"])
         c["start"] = total
         total += n
     dur = total / 30
@@ -61,7 +66,7 @@ def build(project):
         check(
             0 <= a.get("gain", 1) <= 2
             and float(files[a["file"]][3]["format"]["duration"]) >= dur - 0.001,
-            "音轨长度或音量错误",
+            project.text["audio"],
         )
     version = "V%03d" % (
         max(
@@ -152,11 +157,11 @@ def build(project):
         )
         check(
             abs(float(probe(tmp / "preview.mp4")["format"]["duration"]) - dur) < 0.05,
-            "预览时长不匹配",
+            project.text["duration"],
         )
         check(
             snapshot == digest(project.plan) and files == records(project, plan),
-            "渲染过程中素材或剪辑单改变，请重试",
+            project.text["changed"],
         )
         out = project.review / version
         out.mkdir()
@@ -165,12 +170,15 @@ def build(project):
             out / "cut.json",
             dict(
                 plan=plan,
+                style=style,
                 files=files,
                 source=snapshot,
                 video=digest(out / "preview.mp4"),
             ),
         )
         code = digest(out / "cut.json")[:8]
+        keys = "title shots notes stamp placeholder changes approve hint copied manual revise authorize pending".split()
+        messages = {tag: {key: catalog(tag)[key] for key in keys} for tag in LANGUAGES}
         payload = json.dumps(
             [
                 project.path.name,
@@ -180,32 +188,34 @@ def build(project):
                     [c["start"] / 30, c.get("label", Path(c["file"]).stem)]
                     for c in clips
                 ],
+                messages,
             ],
             ensure_ascii=False,
         ).replace("<", r"\u003c")
-        (out / "审片.html").write_text(
+        (out / project.layout["review"]).write_text(
             Path(__file__)
             .with_name("review.html")
             .read_text(encoding="utf-8")
+            .replace("PAGE_LANGUAGE", project.lang)
             .replace("DATA_HERE", payload),
             encoding="utf-8",
         )
-        print(out / "审片.html", code)
+        print(out / project.layout["review"], code)
 
 
 def approved(project, version, code):
-    check(re.fullmatch("V[0-9]+", version), "版本号错误")
+    check(re.fullmatch("V[0-9]+", version), project.text["version"])
     v = project.review / version
-    check(not v.is_symlink() and v.is_dir(), "找不到指定审片版本")
+    check(not v.is_symlink() and v.is_dir(), project.text["not_found"])
     file = v / "cut.json"
-    check(digest(file)[:8] == code, "版本确认码不符")
+    check(digest(file)[:8] == code, project.text["code"])
     data = get(file)
     plan = data["plan"]
     check(
         data["source"] == digest(project.plan)
         and data["files"] == records(project, plan)
         and data["video"] == digest(v / "preview.mp4"),
-        "素材、剪辑单或预览有变化，请重新审片",
+        project.text["stale"],
     )
     return plan, data
 
@@ -216,7 +226,7 @@ def deliver(project, version, code, install, lib):
 
     w, h = plan.get("canvas", [2160, 3840])
     script = j.ScriptFile(w, h, 30, True)
-    script.append_track(j.TrackSpec(j.TrackType.video, "原片"))
+    script.append_track(j.TrackSpec(j.TrackType.video, project.text["track"]))
 
     def us(frames):
         return round(frames * 1000000 / 30)
@@ -262,7 +272,7 @@ def deliver(project, version, code, install, lib):
                 clip_settings=settings,
                 volume=c.get("volume", 0),
             ),
-            "原片",
+            project.text["track"],
         )
     for i, a in enumerate(plan.get("audio", [])):
         label = str(i + 1) + " " + Path(a["file"]).stem
@@ -277,9 +287,9 @@ def deliver(project, version, code, install, lib):
         )
     name = project.path.name + "_" + version + "_" + code
     target = (lib if install else project.delivery) / name
-    check(not target.exists(), "相同版本已生成，不重复写入")
+    check(not target.exists(), project.text["exists"])
     if install:
-        check((lib / "root_meta_info.json").is_file(), "未找到剪映本地库")
+        check((lib / "root_meta_info.json").is_file(), project.text["library"])
     m = get(Path(j.__file__).parent / "assets/draft_meta_info.json")
     d = json.loads(script.dumps())
     now = time.time_ns() // 1000
@@ -324,16 +334,17 @@ def deliver(project, version, code, install, lib):
                 for kind in ["videos", "audios"]
                 for x in d["materials"][kind]
             ),
-            "源文件丢失",
+            project.text["lost"],
         )
         os.rename(p, target)
     put(
-        project.delivery / (name + ("-已放入.json" if install else "-文件版.json")),
+        project.delivery / (name + project.layout["placed" if install else "packaged"]),
         dict(
             version=version,
             code=code,
             path=str(target),
-            status="文件已生成，剪映打开待验证",
+            status=project.text["status"],
         ),
     )
     print(target)
+    print(project.text["offer_save"].format(title=styles.suggest(plan)))

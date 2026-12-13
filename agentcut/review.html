@@ -1,21 +1,89 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>本地审片</title>
+<!doctype html><html lang="PAGE_LANGUAGE"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AgentCut</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#121516;color:#f6f4ec;font:15px/1.55 -apple-system,sans-serif}main{max-width:1160px;margin:auto;padding:3vh 4vw}header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:10px}header{border-bottom:1px solid #394141;padding-bottom:15px;margin-bottom:22px}small,time{color:#a9bfaf;letter-spacing:1px}h1{font-size:23px;margin:4px 0}h2{font-size:16px;margin:0 0 10px}section{display:grid;grid-template-columns:1.45fr 1fr;gap:28px}video{width:100%;height:78vh;background:#090a0a;border-radius:16px}aside{display:grid;align-content:start;gap:16px}button,textarea{font:inherit;color:inherit;background:#252b2b;padding:9px 13px;border:1px solid #394141;border-radius:9px;cursor:pointer}button:hover,button.on{background:#394a43;color:#c3f3ce}nav{display:grid;gap:4px;max-height:26vh;overflow:auto}nav button{text-align:left;display:flex;gap:18px;align-items:center}textarea{width:100%;resize:vertical;cursor:text}#approve{background:#c4e7b3;color:#142419;font-weight:600}#msg{color:#c4e7b3;min-height:24px}p{margin:4px 0;color:#adb8b5;font-size:13px}time{font:14px monospace}@media(max-width:750px){section{grid-template-columns:1fr}video{height:55vh}}
-</style><main><header><div><small>STUDIO　/　LOCAL REVIEW</small><h1 id="name"></h1></div><time id="ver"></time></header><section><video id="film" controls playsinline preload="metadata" src="preview.mp4"></video><aside>
-<div><h2>按镜头查看</h2><nav id="shots"></nav></div>
-<div><div class="line"><h2>修改意见</h2><button id="stamp">＋ 插入时间码</button></div><textarea id="notes" rows="4" placeholder="例如，锉蜡这段再多留半秒"></textarea></div>
-<footer><button id="changes">整理修改意见</button><button id="approve">复制剪映确认口令</button></footer>
-<div><p>将下方文字发回 Agent 才会执行。确认后直接生成剪映草稿并尝试放入本机草稿库。此页面不会上传素材。</p><textarea readonly rows="3" id="result"></textarea><div id="msg"></div></div>
-</aside></section></main><script>
-const [project,version,code,shots]=DATA_HERE;
-const el=id=>document.getElementById(id),v=el('film'),n=el('notes'),fmt=t=>new Date(Math.floor(t*1000)).toISOString().slice(11,21);
-el('name').textContent=project;el('ver').textContent=version+' / '+code;
-shots.forEach(([t,label])=>{let b=document.createElement('button'),s=document.createElement('time');s.textContent=fmt(t);b.append(s,label);b.onclick=()=>{v.currentTime=t;v.pause()};el('shots').append(b)});
-v.ontimeupdate=()=>Array.from(el('shots').children).forEach((b,i)=>b.classList.toggle('on',shots[i][0]<=v.currentTime && (!shots[i+1]||shots[i+1][0]>v.currentTime)));
-let id=project+version+code;try{n.value=localStorage[id]||''}catch{}
-n.oninput=()=>{el('result').value='';try{localStorage[id]=n.value}catch{}};
-el('stamp').onclick=()=>{v.pause();n.value+=(n.value?'\n':'')+fmt(v.currentTime)+' ';n.oninput();n.focus()};
-function send(s){let r=el('result');r.value=s;r.select();let ok=false;try{ok=document.execCommand('copy')}catch{}el('msg').textContent=ok?'已复制，请粘贴到对话中。':'请复制上方文字到对话中。'}
-el('changes').onclick=()=>n.value.trim()?send('请修改《'+project+'》'+version+' '+code+'\n'+n.value):n.focus();
-el('approve').onclick=()=>{if(n.value.trim()&&!confirm('还有未提交的修改意见。确定按当前版本交付吗？'))return;send('我确认《'+project+'》'+version+' '+code+'，请导入剪映。')};
+header>div:last-child{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+button:focus-visible,textarea:focus-visible{outline:2px solid #c4e7b3}
+footer{flex-wrap:wrap}
+#lang{font-size:14px}
+</style>
+<main>
+<header>
+  <div><small>AGENTCUT　/　LOCAL REVIEW</small><h1 id="name"></h1></div>
+  <div><time id="ver"></time><button id="lang"></button></div>
+</header>
+<section>
+  <video id="film" controls playsinline preload="metadata" src="preview.mp4"></video>
+  <aside>
+    <div><h2 id="shotsTitle"></h2><nav id="shots"></nav></div>
+    <div>
+      <div class="line"><h2><label for="notes" id="notesTitle"></label></h2><button id="stamp"></button></div>
+      <textarea id="notes" rows="4"></textarea>
+    </div>
+    <footer><button id="changes"></button><button id="approve"></button></footer>
+    <div>
+      <p id="hint"></p><textarea readonly rows="3" id="result" aria-describedby="hint"></textarea>
+      <div id="msg" role="status"></div>
+    </div>
+  </aside>
+</section>
+</main>
+<script>
+const [project,version,code,shots,messages]=DATA_HERE;
+const el=id=>document.getElementById(id);
+const video=el('film'), notes=el('notes'), result=el('result');
+const fmt=t=>new Date(Math.floor(t*1000)).toISOString().slice(11,21);
+const id=JSON.stringify([project,version,code]);
+const fields={project,version,code};
+let words;
+function language(lang){
+  document.documentElement.lang=lang;
+  words=messages[lang];
+  document.title=project+' · '+words.title;
+  el('shotsTitle').textContent=words.shots;
+  el('notesTitle').textContent=words.notes;
+  for(const key of ['stamp','changes','approve','hint']) el(key).textContent=words[key];
+  notes.placeholder=words.placeholder;
+  el('lang').textContent=lang==='en-US'?'简体中文':'English';
+  result.setAttribute('aria-label',words.title);
+  result.value='';
+  el('msg').textContent='';
+}
+language(document.documentElement.lang);
+el('lang').onclick=()=>language(document.documentElement.lang==='en-US'?'zh-CN':'en-US');
+el('name').textContent=project;
+el('ver').textContent=version+' / '+code;
+shots.forEach(([t,label])=>{
+  const button=document.createElement('button'),stamp=document.createElement('time');
+  stamp.textContent=fmt(t);
+  button.append(stamp,label);
+  button.onclick=()=>{video.currentTime=t;video.pause()};
+  el('shots').append(button);
+});
+video.ontimeupdate=()=>Array.from(el('shots').children).forEach((button,i)=>{
+  button.classList.toggle('on',shots[i][0]<=video.currentTime && (!shots[i+1]||shots[i+1][0]>video.currentTime));
+});
+try{notes.value=localStorage[id]||''}catch{}
+notes.oninput=()=>{
+  result.value='';
+  el('msg').textContent='';
+  try{localStorage[id]=notes.value}catch{}
+};
+el('stamp').onclick=()=>{
+  video.pause();
+  notes.value+=(notes.value?'\n':'')+fmt(video.currentTime)+' ';
+  notes.oninput();
+  notes.focus();
+};
+function send(template,suffix=''){
+  result.value=template.replace(/\{(project|version|code)\}/g,(_,key)=>fields[key])+suffix;
+  result.select();
+  let copied=false;
+  try{copied=document.execCommand('copy')}catch{}
+  el('msg').textContent=copied?words.copied:words.manual;
+}
+el('changes').onclick=()=>notes.value.trim()?send(words.revise,'\n'+notes.value):notes.focus();
+el('approve').onclick=()=>{
+  if(notes.value.trim()&&!confirm(words.pending))return;
+  send(words.authorize);
+};
 </script></html>

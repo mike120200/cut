@@ -7,6 +7,8 @@ import subprocess as sp
 import tempfile
 from pathlib import Path
 
+from .i18n import catalog, language
+
 VIDEO = {".mp4", ".mov", ".mkv", ".m4v", ".webm", ".avi"}
 AUDIO = {".flac", ".mp3", ".aac", ".m4a", ".wav", ".ogg"}
 BRIEFS = {".md", ".docx", ".txt", ".srt", ".pdf"}
@@ -57,18 +59,31 @@ def probe(path):
 
 
 class Project:
-    def __init__(self, root, name, create=False):
+    def __init__(self, root, name, create=False, lang=None):
+        self.text = catalog(language(lang))
         check(
             name not in ("", ".", "..")
             and Path(name).name == name
             and not any(c in name for c in "/\\:\n\r"),
-            "项目名必须是单个文件夹名",
+            self.text["bad_name"],
         )
         self.path = root.expanduser().resolve() / name
-        check(not self.path.is_symlink(), "项目不能是软链接")
+        check(not self.path.is_symlink(), self.text["link"])
+        self.config = self.path / "project.json"
+        existing = self.config.is_file()
+        check(create or existing, self.text["init"])
+        config = (
+            get(self.config)
+            if existing
+            else {"sources": [], "layout": language(lang), "language": language(lang)}
+        )
+        # Projects created before 0.2 always used Chinese filenames.
+        layout = config.get("layout", "zh-CN")
+        self.layout = catalog(layout)
+        self.lang = lang or config.get("language", layout)
+        self.text = catalog(self.lang)
         self.src, self.brief, self.work, self.review, self.delivery, self.refs = [
-            self.path / x
-            for x in ("01 素材", "02 脚本", "03 制作", "04 审片", "05 交付", "06 参考")
+            self.path / x for x in self.layout["folders"]
         ]
         for folder in [
             self.src,
@@ -78,22 +93,18 @@ class Project:
             self.delivery,
             self.refs,
         ]:
-            check(not folder.is_symlink(), "工作目录不能是软链接")
+            check(not folder.is_symlink(), self.text["folder_link"])
             if create:
                 folder.mkdir(exist_ok=True, parents=True)
-            check(folder.is_dir(), "请先 init 项目")
-        self.config = self.path / "project.json"
-        self.plan = self.work / "剪辑单.json"
+            check(folder.is_dir(), self.text["init"])
+        self.plan = self.work / self.layout["plan"]
         if create:
-            if not self.config.exists():
-                put(self.config, {"sources": []})
-            template = self.brief / "创作需求.txt"
+            if not existing or lang:
+                put(self.config, {**config, "layout": layout, "language": self.lang})
+            template = self.brief / self.layout["template"]
             if not template.exists():
-                template.write_text(
-                    "想让谁看到什么？\n发布平台、画幅、时长？\n必留和避用的片段？\n节奏、音乐与原声？\n也可直接在对话中说明需求。\n",
-                    encoding="utf-8",
-                )
-        self.sources = [self.src] + [Path(x) for x in get(self.config)["sources"]]
+                template.write_text(self.text["brief"], encoding="utf-8")
+        self.sources = [self.src] + [Path(x) for x in config["sources"]]
 
     def add(self, paths):
         for path in paths:
@@ -102,11 +113,14 @@ class Project:
                 p.is_dir()
                 and not self.path.is_relative_to(p)
                 and not p.is_relative_to(self.path),
-                "请提供独立于工作区的素材目录",
+                self.text["external"],
             )
             if p not in self.sources:
                 self.sources.append(p)
-        put(self.config, {"sources": [str(p) for p in self.sources[1:]]})
+        put(
+            self.config,
+            {**get(self.config), "sources": [str(p) for p in self.sources[1:]]},
+        )
         for p in self.sources:
             print(p)
 
@@ -115,7 +129,7 @@ class Project:
         path = (path if path.is_absolute() else self.src / path).resolve()
         check(
             path.is_file() and any(path.is_relative_to(p) for p in self.sources),
-            "素材不在已登记目录或已移动 " + key,
+            self.text["missing"] + key,
         )
         return path
 
@@ -124,7 +138,7 @@ class Project:
         scripts = []
         errors = {}
         for folder in [*self.sources, self.brief]:
-            check(folder.is_dir(), "目录离线 " + str(folder))
+            check(folder.is_dir(), self.text["offline"] + str(folder))
             for p in sorted(folder.rglob("*")):
                 if (
                     not p.is_file()
@@ -141,10 +155,13 @@ class Project:
                 try:
                     rows[k] = probe(p)
                 except sp.CalledProcessError:
-                    errors[k] = "无法探测"
+                    errors[k] = self.text["probe_error"]
         put(
-            self.work / "素材清单.json",
+            self.work / self.layout["inventory"],
             {"media": rows, "scripts": scripts, "errors": errors},
         )
-        print(self.work / "素材清单.json", len(rows), "个素材", len(errors), "个异常")
+        print(
+            self.work / self.layout["inventory"],
+            self.text["scan_summary"].format(count=len(rows), errors=len(errors)),
+        )
         return rows

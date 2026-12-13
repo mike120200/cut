@@ -2,16 +2,17 @@
 
 from .analysis import reference
 from .edit import build
+from .i18n import catalog, language
 from .project import Project, check, put, run
 
 
-def demo(root):
+def demo(root, lang=None):
     name = "AgentCut-Demo"
     check(
         not (root.expanduser() / name).exists(),
-        "演示工作区已存在。用 --root 指定新的空目录。",
+        catalog(language(lang))["existing"],
     )
-    p = Project(root, name, True)
+    p = Project(root, name, True, lang)
     source = p.src / "color.mov"
     run(
         "-f",
@@ -48,9 +49,9 @@ def demo(root):
             "clips": [
                 {"file": source.name, "in": t, "frames": n, "label": label}
                 for t, n, label in [
-                    (0.5, 45, "松绿"),
-                    (2, 90, "动态测试图"),
-                    (5, 45, "杏黄"),
+                    (0.5, 45, p.text["green"]),
+                    (2, 90, p.text["pattern"]),
+                    (5, 45, p.text["yellow"]),
                 ]
             ],
             "audio": [{"file": "tone.wav", "gain": 0.35}],

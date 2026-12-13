@@ -5,23 +5,33 @@ import subprocess
 import sys
 from pathlib import Path
 
+from . import styles
 from .analysis import analyze, reference, sample, search
 from .edit import build, deliver
+from .i18n import LANGUAGES
 from .project import DEFAULT_ROOT, Project, check
 
 
 def main():
     parser = argparse.ArgumentParser(
-        prog="agentcut", description="AgentCut · 本地视频工作流"
+        prog="agentcut", description="AgentCut · Local video editing for agents"
     )
     parser.add_argument(
         "--root", type=Path, default=Path(os.environ.get("AGENTCUT_HOME", DEFAULT_ROOT))
+    )
+    parser.add_argument(
+        "--lang",
+        choices=LANGUAGES,
+        help="Language for this command. With init, save it as the project default.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("doctor")
     commands.add_parser("demo")
     for cmd in [
         "init",
+        "styles",
+        "use-style",
+        "save-style",
         "add",
         "scan",
         "analyze",
@@ -34,6 +44,12 @@ def main():
     ]:
         p = commands.add_parser(cmd)
         p.add_argument("name")
+        if cmd == "use-style":
+            p.add_argument("title", help="Exact Chinese style name, or none")
+        if cmd == "save-style":
+            p.add_argument("--title")
+            p.add_argument("--summary", required=True)
+            p.add_argument("--rule", action="append", required=True)
         if cmd == "add":
             p.add_argument("paths", type=Path, nargs="+")
         if cmd in ("analyze", "search"):
@@ -48,7 +64,7 @@ def main():
         if cmd == "reference":
             p.add_argument("path", type=Path)
             p.add_argument("--threshold", type=float, default=0.3)
-        if cmd in ("draft", "install"):
+        if cmd in ("draft", "install", "save-style"):
             p.add_argument("version")
             p.add_argument("code")
         if cmd == "install":
@@ -63,17 +79,24 @@ def main():
     if cmd == "demo":
         from .demo import demo
 
-        return demo(a.root)
+        return demo(a.root, a.lang)
     if cmd == "doctor":
         print("Python", sys.version.split()[0], "workspace", a.root)
         for tool in ["ffmpeg", "ffprobe"]:
             print(tool, shutil.which(tool))
-            check(shutil.which(tool), "请先安装 FFmpeg")
+            check(shutil.which(tool), "Install FFmpeg first")
         return
-    project = Project(a.root, a.name, cmd == "init")
+    project = Project(a.root, a.name, cmd == "init", a.lang)
     if cmd == "init":
         for p in (project.path, project.src, project.brief, project.refs):
             print(p, p.as_uri())
+        styles.show(project)
+    elif cmd == "styles":
+        styles.show(project)
+    elif cmd == "use-style":
+        styles.choose(project, a.title)
+    elif cmd == "save-style":
+        styles.save(project, a.version, a.code, a.title, a.summary, a.rule)
     elif cmd == "add":
         project.add(a.paths)
     elif cmd == "scan":

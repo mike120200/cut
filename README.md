@@ -1,103 +1,117 @@
 # AgentCut
 
-把一组本地视频交给你正在使用的视觉 Agent，先看带时间码的粗剪，确认后直接生成剪映草稿。精剪和最终导出在剪映中完成。
+English · [简体中文](README.zh-CN.md)
 
-**下载 ZIP 解压或克隆项目，用 Codex、Claude Code 或 Cursor 打开仓库根目录**。其他能读本地文件、看图和运行命令的 Agent 可以先读 [AGENTS.md](AGENTS.md)。不需要常驻服务、单独的模型账号或浏览器插件。只用 FFmpeg 和 Python 即可完成基础剪辑，语义理解来自你选择的 Agent。
+Turn footage on your computer into a reviewable rough cut and an editable Jianying draft. Your visual agent makes the creative decisions. Python and FFmpeg handle local media work. No server, browser extension or separate model account is required.
 
-## 第一次对话
+## Start a conversation
 
-> 请读 AGENTS.md，帮我剪一条 40 秒的竖屏工作室日常。请先给我能点开的素材、脚本文件夹地址，也可以让我指定已有目录。没有脚本就先看素材拟个大纲。先出审片版，等我确认。
+Download the ZIP and extract it, or clone this repository. Open the root folder in Codex, Claude Code or Cursor. For other agents with vision, filesystem and terminal access, ask them to read [AGENTS.md](AGENTS.md).
 
-也可以直接说：
+> Help me edit a 40-second vertical studio diary. Show me clickable folders for my footage and brief, or let me give you existing paths. Suggest an outline if I have no script. Show me a rough cut before delivering a draft.
 
-> 分析我给你的三条参考视频，拆解前三秒、节奏、镜头和产品出现的时机。用我的原片重新编排，不要直接剪入参考视频。
+Or try a [reference breakdown](skills/reference-analysis/SKILL.md):
 
-Agent 会创建工作区，并返回本地文件链接。素材可以拖入目录，或直接提供一个或多个已有目录。建议只授权和项目有关的目录。工作区默认位于用户主目录的 `AgentCut-Workspace`，可以用环境变量 `AGENTCUT_HOME` 或在子命令前加 `--root 路径` 调整。
+> Compare the first three seconds, pacing and product reveals in these three references. Propose a new sequence using only my own footage.
 
-| 目录 | 用途 |
+Your workspace defaults to `~/AgentCut-Workspace`. Set `AGENTCUT_HOME` or pass `--root PATH` before a command to use another location. Add only relevant directories. A cloud agent may receive frames, transcripts and paths you ask it to inspect. Choose an appropriate local model for sensitive projects.
+
+| Folder | Contents |
 | --- | --- |
-| 01 素材 | 视频与音频。外部目录只登记路径 |
-| 02 脚本 | 需求模板、Word、文本、字幕等，由 Agent 理解 |
-| 03 制作 | 素材清单、镜头索引、分析缓存、剪辑单 |
-| 04 审片 | 每次渲染一个新版本。双击审片.html，用浏览器播放同目录的 preview.mp4 |
-| 05 交付 | 剪映草稿文件和交付记录 |
-| 06 参考 | 可选的参考片，独立于成片素材 |
+| 01 Media | Video and audio. External folders are referenced in place. |
+| 02 Brief | Creative brief, scripts, documents and subtitles for your agent |
+| 03 Production | Inventory, cached shots, reports and edit plan |
+| 04 Review | One folder per version. Open review.html beside preview.mp4. |
+| 05 Delivery | Jianying draft folders and receipts |
+| 06 References | Optional reference videos kept separate from source clips |
 
-审片页支持点镜头跳转、给修改意见插入时间码。把整理出的文字发回对话即可。页面不会自行发送信息或执行导入。原始文件留在本机，但云端 Agent 可能接收你让它查看的帧、文本和路径。敏感项目应选择符合自身隐私要求的环境。
+The offline review page supports jumping to shots, timestamping notes and switching languages. Copy the feedback or approval into chat. The page cannot send messages or install drafts by itself.
 
-## 环境与演示
+## Personal editing skills
 
-Python 3.11+，FFmpeg 与 ffprobe 在 PATH，FFmpeg 需支持 libx264 和 AAC。以下命令在解压后的项目根目录执行。macOS 可以将 python 换成 python3，Windows 可用 py -3.12。
+Before a new edit the agent offers saved styles by Chinese display name and summary. With one style, it asks whether to reuse it. With multiple, choose one or start fresh. Revisions retain the selection.
+
+After handing off the draft, the agent proposes a Chinese name such as 暖光手作爵士 and asks whether to save the style. On consent it captures reusable creative rules, canvas and typical shot length. The agent applies the preferences to new footage. Explicit project choices take priority.
+
+Personal skills live under `.agentcut/skills/` inside the workspace root, outside the repository. They are shared across projects using that root. List them with `python -m agentcut styles Studio`. See the [style guide](skills/style-library/SKILL.md) for selection and saving commands.
+
+## Setup and language
+
+Use Python 3.11+ and FFmpeg with ffprobe, libx264 and AAC on PATH. Run these commands from the repository root. Use python3 on macOS or py -3.12 on Windows if needed.
 
 ```sh
 python -m agentcut doctor
-python -m agentcut demo
+python -m agentcut --lang en-US demo
 ```
 
-demo 本地合成一组色块、动态图和测试音，输出分镜报告、6 秒预览及审片页，便于确认工具链。已存在的演示目录不会覆盖。
+The demo generates synthetic media, a storyboard and a six-second review without downloading footage. It refuses to overwrite an existing demo.
 
-### 手动运行或接入其他 Agent
+Agent replies and written analyses follow the user's language. Built-in interfaces support en-US and zh-CN. Pass `--lang` before the command. New projects otherwise use AGENTCUT_LANG or the system locale, falling back to English. Running init with an explicit language saves that preference. Other overrides apply once. Changing language preserves the original directory and file names. Projects from before 0.2 retain the Chinese layout.
+
+## Manual commands
 
 ```sh
-python -m agentcut init 工作室
-python -m agentcut add 工作室 "/path/to/footage" "/path/to/music"
-python -m agentcut scan 工作室
-python -m agentcut analyze 工作室
-python -m agentcut sample 工作室 "/path/to/footage/A.mov" --start 2 --end 6 --count 12
-python -m agentcut reference 工作室 "/path/to/reference.mp4" --threshold 0.30
+python -m agentcut --lang en-US init Studio
+python -m agentcut add Studio "/path/to/footage" "/path/to/music"
+python -m agentcut scan Studio
+python -m agentcut analyze Studio
+python -m agentcut sample Studio "/path/to/footage/A.mov" --start 2 --end 6 --count 12
+python -m agentcut reference Studio "/path/to/reference.mp4" --threshold 0.30
 ```
 
-add 和 reference 都是可选的。analyze 按画面变化提取候选镜头并缓存代表帧。sample 输出区间缩略图和时间表，按从左到右、从上到下阅读。reference 可独立运行，输出本地可点击分镜页和 JSON。由 Agent 阅读代表帧并完成[参考片解读](docs/reference.md)。候选切点可能有误差，工具本身不能判定视频走红的原因。
+External paths and references are optional. Analyze detects candidate cuts and caches frames. Sample creates a contact sheet in reading order and a timestamps file. Reference produces a clickable storyboard and JSON. An agent checks the frames and interprets the story. Camera movement and flashes can cause false cuts. Video alone cannot establish why a post went viral.
 
-由 Agent 在 `03 制作/剪辑单.json` 写入决策。以下示例要求在 01 素材下放入相应文件，外部目录的素材则用 scan 输出的绝对路径。
+## Edit plan
+
+The agent writes `03 Production/edit.json`. Use relative paths for files inside 01 Media or the absolute paths listed by scan for registered external sources.
 
 ```json
 {
   "canvas": [1080, 1920],
   "clips": [
-    {"file": "A.mov", "in": 2.5, "frames": 90, "label": "窗边", "volume": 0.7},
-    {"file": "B.mp4", "in": 1, "frames": 60, "rotate": -90, "label": "手作特写"}
+    {"file": "A.mov", "in": 2.5, "frames": 90, "label": "Window", "volume": 0.7},
+    {"file": "B.mp4", "in": 1, "frames": 60, "rotate": -90, "label": "Close-up"}
   ],
   "audio": [{"file": "jazz.wav", "gain": 0.4}]
 }
 ```
 
-时间线固定 30 fps。in 是原片入点秒数，frames 是使用帧数，rotate 是自动方向校正后的附加顺时针角度，可选 0、90、-90、180。画幅支持 1080p 和 UHD 的横竖屏，以及 1080 方形，居中裁满。原声默认静音，音量是线性倍数。audio 可省略，独立音轨从零开始且须覆盖全片。当前支持直切，不自动生成配乐、字幕、复杂动效或变速。
+The timeline runs at 30 fps. Use seconds for in and an integer for frames. Rotation after orientation correction is clockwise (0, 90, -90 or 180). Landscape and portrait 1080p and UHD, and 1080 square canvases are supported with center cropping. Clip audio defaults to mute. Gains are linear. Optional audio tracks start at zero and must span the full edit. The renderer supports straight cuts. It does not synthesize music, captions, motion graphics or speed ramps.
 
 ```sh
-python -m agentcut render 工作室
+python -m agentcut render Studio
 ```
 
-render 只生成轻量审片视频，竖屏 540×960、横屏 960×540、方形 720×720。canvas 控制草稿画布，不会触发高清成片渲染。每版保存素材路径、文件大小、修改时间、媒体探测结果和剪辑单快照。素材指纹、剪辑单或预览不一致会拒绝交付。确认码仅用于识别版本，授权来自对话。
+Only a lightweight preview is rendered (540×960, 960×540 or 720×720). Each version records the edit plan, media paths, sizes, timestamps and probe results. Changes to the plan, source fingerprints or preview block delivery. The eight-character code identifies a version. User consent comes from the conversation.
 
-### 确认后交付剪映草稿（实验性）
+## Jianying handoff (experimental)
 
-安装一次草稿依赖。确认后将示例版本号和确认码替换为实际值，按需选择以下两种交付方式之一。
+Install the draft dependency once. After approval choose one command with the real version and code.
 
 ```sh
 python -m pip install ".[draft]"
-# 在项目的 05 交付 中生成独立草稿
-python -m agentcut draft 工作室 V001 12345678
-# 仅在用户确认导入后执行
-python -m agentcut install 工作室 V001 12345678
+# Create a standalone draft folder under 05 Delivery
+python -m agentcut draft Studio V001 12345678
+# Only when requested, place a draft in the local library
+python -m agentcut install Studio V001 12345678
 ```
 
-draft 在交付目录生成明文工程，install 则向本机剪映库新增目录。默认使用 Mac 路径，其他位置需传入 `--library "剪映草稿库目录"`。不会改写全局索引。原片和音乐以绝对路径引用，支持调整源区间，移动文件可能导致离线。新版加密草稿库可能不显示或无法打开，旋转和缩放也需实机复核。请保留审片预览、剪辑单和原始素材。生成工程不代表剪映已成功导入。
+Install defaults to the Mac library. Use `--library PATH` elsewhere. AgentCut adds a folder without changing the global index. Drafts use absolute paths to original footage and audio so keep them in place. Encrypted Jianying versions may ignore plaintext projects. Check orientation and scale in the app. Keep the preview and plan. Finish and export in Jianying.
 
-### 可选的 OpenMontage 集成
+## Optional OpenMontage integration
 
-使用你自己信任的 [OpenMontage](https://github.com/OpenMontageInc/OpenMontage) 本地源码路径。适配器会在本地加载该路径的 Python 模块。源码不随本项目分发。素材检查在上游提交 816c0f8aa4ab23ca1b0363282592a6441a1efd28 做过联调。
+Use a trusted local [OpenMontage](https://github.com/OpenMontageInc/OpenMontage) checkout. The adapter loads Python modules from that path. No upstream code is bundled. Source review was tested with commit 816c0f8aa4ab23ca1b0363282592a6441a1efd28.
 
 ```sh
-python -m agentcut analyze 工作室 --om "/path/to/OpenMontage"
-# 以下可选，会安装较大的深度学习依赖，首次加载模型可能联网下载权重
+python -m agentcut analyze Studio --om "/path/to/OpenMontage"
+# Optional heavy dependencies. First use may download model weights.
 python -m pip install ".[semantic]"
-python -m agentcut search 工作室 "dog shaking hands" --om "/path/to/OpenMontage"
+python -m agentcut search Studio "dog shaking hands" --om "/path/to/OpenMontage"
 ```
 
-analyze 通过上游 source_media_review 做技术探测，禁用自动工具发现，抽帧交给本项目。search 通过上游 clip_embedder 按候选代表帧和查询文本的相似度返回 10 个时间点，缓存向量。优先使用简短英文描述。它不能替代动作边界复核。
+Analyze uses source_media_review for technical probes with tool discovery disabled. AgentCut samples frames. Search uses clip_embedder to rank representative frames, cache embeddings and return up to ten matches. Prefer short English queries. Verify actions against the source.
 
-## 开发验证
+## Development
 
 ```sh
 python -m pip install -e ".[dev,draft]"
@@ -105,4 +119,4 @@ python -m pytest -q
 ruff check agentcut tests
 ```
 
-设置 OPENMONTAGE_ROOT 后测试会额外验证真实的上游素材检查模块。测试使用临时目录和生成的媒体，不写入真实剪映库。
+Set OPENMONTAGE_ROOT to include the upstream integration test. Tests use generated footage and a temporary draft library.
