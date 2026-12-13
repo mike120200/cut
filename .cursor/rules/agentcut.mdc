@@ -1,0 +1,6 @@
+---
+description: AgentCut local video editing workflow
+alwaysApply: true
+---
+
+在剪辑、参考分析或交付任务中，先读取仓库根目录 AGENTS.md 并遵循其中的工作流。开发任务正常处理。
