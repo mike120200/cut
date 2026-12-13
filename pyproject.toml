@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agentcut-local"
-version = "0.1.0"
+version = "0.1.1"
 description = "Local rough cuts, reference analysis and review for visual agents"
 requires-python = ">=3.11"
 dependencies = []

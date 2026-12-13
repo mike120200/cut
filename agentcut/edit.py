@@ -21,7 +21,8 @@ def records(project, plan):
     return result
 
 
-def build(project, master=None):
+def build(project):
+    """Render only the lightweight review proxy. Drafts reference original media."""
     snapshot = digest(project.plan)
     plan = get(project.plan)
     clips = plan["clips"]
@@ -34,8 +35,6 @@ def build(project, master=None):
         "画幅不支持",
     )
     W, H = (540, 960) if h > w else ((960, 540) if w > h else (720, 720))
-    if master:
-        W, H = w, h
     total = 0
     for c in clips:
         n = c["frames"]
@@ -159,11 +158,6 @@ def build(project, master=None):
             snapshot == digest(project.plan) and files == records(project, plan),
             "渲染过程中素材或剪辑单改变，请重试",
         )
-        if master:
-            check(not master.exists(), "输出已经存在")
-            shutil.move(tmp / "preview.mp4", master)
-            print(master)
-            return
         out = project.review / version
         out.mkdir()
         shutil.move(tmp / "preview.mp4", out / "preview.mp4")

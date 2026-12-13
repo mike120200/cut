@@ -4,8 +4,8 @@
 </style><main><header><div><small>STUDIO　/　LOCAL REVIEW</small><h1 id="name"></h1></div><time id="ver"></time></header><section><video id="film" controls playsinline preload="metadata" src="preview.mp4"></video><aside>
 <div><h2>按镜头查看</h2><nav id="shots"></nav></div>
 <div><div class="line"><h2>修改意见</h2><button id="stamp">＋ 插入时间码</button></div><textarea id="notes" rows="4" placeholder="例如，锉蜡这段再多留半秒"></textarea></div>
-<footer><button id="changes">整理修改意见</button><button id="approve">生成确认口令</button></footer>
-<div><p>将下方文字发回 Agent 才会执行。确认后会尝试放入本机剪映草稿库。此页面不会上传素材。</p><textarea readonly rows="3" id="result"></textarea><div id="msg"></div></div>
+<footer><button id="changes">整理修改意见</button><button id="approve">复制剪映确认口令</button></footer>
+<div><p>将下方文字发回 Agent 才会执行。确认后直接生成剪映草稿并尝试放入本机草稿库。此页面不会上传素材。</p><textarea readonly rows="3" id="result"></textarea><div id="msg"></div></div>
 </aside></section></main><script>
 const [project,version,code,shots]=DATA_HERE;
 const el=id=>document.getElementById(id),v=el('film'),n=el('notes'),fmt=t=>new Date(Math.floor(t*1000)).toISOString().slice(11,21);

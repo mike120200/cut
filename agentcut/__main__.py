@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from .analysis import analyze, reference, sample, search
-from .edit import approved, build, deliver
+from .edit import build, deliver
 from .project import DEFAULT_ROOT, Project, check
 
 
@@ -29,7 +29,6 @@ def main():
         "sample",
         "search",
         "render",
-        "export",
         "draft",
         "install",
     ]:
@@ -49,7 +48,7 @@ def main():
         if cmd == "reference":
             p.add_argument("path", type=Path)
             p.add_argument("--threshold", type=float, default=0.3)
-        if cmd in ("export", "draft", "install"):
+        if cmd in ("draft", "install"):
             p.add_argument("version")
             p.add_argument("code")
         if cmd == "install":
@@ -90,9 +89,6 @@ def main():
         sample(project, a.path, a.start, a.end, a.count)
     elif cmd == "render":
         build(project)
-    elif cmd == "export":
-        approved(project, a.version, a.code)
-        build(project, project.delivery / f"{a.version}_{a.code}.mp4")
     else:
         deliver(
             project, a.version, a.code, cmd == "install", getattr(a, "library", None)

@@ -76,9 +76,12 @@ def test_full_pipeline(job, tmp_path):
     with pytest.raises(ValueError):
         approved(project, "V001", "incorrect")
     approved(project, "V001", code)
-    build(project, project.delivery / "test.mp4")
-    info = probe(project.delivery / "test.mp4")
-    assert info["streams"][0]["width"] == 1080
+    info = probe(v / "preview.mp4")
+    assert info["streams"][0]["width"] == 540
+    deliver(project, "V001", code, False, None)
+    local = get(next(project.delivery.glob("*/draft_info.json")))
+    assert local["materials"]["videos"][0]["path"] == str(p)
+    assert not list(project.delivery.rglob("*.mp4"))
     lib = tmp_path / "test-library"
     lib.mkdir()
     put(lib / "root_meta_info.json", {})
@@ -157,3 +160,12 @@ def test_agentcut_demo(tmp_path):
         demo(tmp_path)
     preview = next(tmp_path.glob("*/04 */V001/preview.mp4"))
     assert float(probe(preview)["format"]["duration"]) == pytest.approx(6, abs=0.04)
+
+
+def test_no_master_export(monkeypatch):
+    from agentcut.__main__ import main
+
+    monkeypatch.setattr("sys.argv", ["agentcut", "export", "demo", "V001", "12345678"])
+    with pytest.raises(SystemExit) as error:
+        main()
+    assert error.value.code == 2
