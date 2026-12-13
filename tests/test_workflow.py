@@ -249,3 +249,53 @@ def test_legacy_layout_and_language(job):
     switched = Project(project.path.parent, project.path.name)
     assert switched.lang == "en-US" and switched.media(str(source)) == source
     assert switched.plan == old.plan and switched.layout["review"] == "审片.html"
+
+
+def test_reference_skill(job, monkeypatch, capsys):
+    from agentcut import styles
+    from agentcut.__main__ import main
+
+    project, source = job
+
+    def cli(command, *args):
+        monkeypatch.setattr(
+            "sys.argv",
+            [
+                "agentcut",
+                "--root",
+                str(project.path.parent),
+                command,
+                project.path.name,
+                *map(str, args),
+            ],
+        )
+        main()
+        return capsys.readouterr().out
+
+    for _ in range(2):
+        assert project.text["offer_reference"] in cli("reference", source)
+    assert not styles.available(project)
+    manifest = reference(project, source)
+    title = "结果先行快切"
+    options = [
+        "--title",
+        title,
+        "--summary",
+        "先展示结果，再交代过程。",
+        "--rule",
+        "Open with the result.",
+    ]
+    other = Project(project.path.parent, "新项目", True, "zh-CN")
+    with pytest.raises(ValueError, match="shots.json"):
+        cli("save-reference-style", reference(other, source), *options)
+    cli("save-reference-style", manifest, *options)
+    ((meta, skill),) = styles.available(other)
+    assert meta["median_seconds"] == pytest.approx(1)
+    assert "canvas" not in meta
+    assert "Open with the result." in skill.read_text()
+    assert source.name not in skill.read_text()
+    assert not styles.active(other)
+    styles.choose(other, title)
+    assert styles.active(other)["title"] == title
+    styles.choose(project, title)
+    build(project)

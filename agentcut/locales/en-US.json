@@ -73,6 +73,8 @@
   "many_styles": "Which style would you like to use?",
   "no_style": "0. Start fresh without a saved style",
   "unknown_style": "Style not found. Please choose again.",
+  "offer_reference": "After the report, would you like to save the hook, product reveal and pacing as a reusable skill?",
+  "bad_reference": "Select a valid reference shots.json from this project",
   "offer_save": "Save this editing approach as a reusable skill? Suggested Chinese name “{title}”.",
   "title_required": "Choose a short display name containing Chinese characters",
   "duplicate_style": "This style exists. Choose a different Chinese name.",

@@ -28,7 +28,7 @@ def build(project):
     snapshot = digest(project.plan)
     plan = get(project.plan)
     style = styles.active(project)
-    if style:
+    if style and "canvas" in style:
         plan.setdefault("canvas", style["canvas"])
     clips = plan["clips"]
     check(clips, project.text["empty"])

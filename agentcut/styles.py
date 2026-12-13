@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import math
 import re
 import statistics
 import tempfile
@@ -94,7 +95,46 @@ def save(project, version, code, title, summary, rules):
     check(any(p.is_file() for p in receipts), project.text["undelivered"])
     check(digest(snapshot)[:8] == code, project.text["code"])
     plan = get(snapshot)["plan"]
-    title = (title or suggest(plan)).strip()
+    seconds = [c["frames"] / 30 for c in plan["clips"]]
+    return _write_style(
+        project,
+        title or suggest(plan),
+        summary,
+        rules,
+        seconds,
+        plan.get("canvas", [2160, 3840]),
+    )
+
+
+def save_reference(project, manifests, title, summary, rules):
+    root = (project.work / project.layout["storyboards"]).resolve()
+    error = project.text["bad_reference"]
+    seconds = []
+    for path in dict.fromkeys(p.expanduser().resolve() for p in manifests):
+        check(
+            path.name == "shots.json"
+            and path.parent.parent == root
+            and re.fullmatch("[a-f0-9]{16}", path.parent.name)
+            and path.is_file()
+            and path.with_name("index.html").is_file(),
+            error,
+        )
+        data = get(path)
+        shots = data.get("shots") if isinstance(data, dict) else None
+        check(isinstance(shots, list) and shots, error)
+        for shot in shots:
+            value = shot.get("seconds") if isinstance(shot, dict) else None
+            check(
+                type(value) in (float, int) and math.isfinite(value) and value > 0,
+                error,
+            )
+            seconds.append(value)
+    check(seconds, error)
+    return _write_style(project, title, summary, rules, seconds)
+
+
+def _write_style(project, title, summary, rules, seconds, canvas=None):
+    title = title.strip()
     check(
         re.fullmatch(r"[\u3400-\u9fffA-Za-z0-9· -]{2,32}", title)
         and re.search(r"[\u3400-\u9fff]", title),
@@ -115,14 +155,15 @@ def save(project, version, code, title, summary, rules):
     slug = "style-" + hashlib.sha256(title.encode()).hexdigest()[:16]
     target = directory / slug
     check(not target.exists(), project.text["duplicate_style"])
-    width, height = plan.get("canvas", [2160, 3840])
-    seconds = [c["frames"] / 30 for c in plan["clips"]]
     meta = dict(
         title=title,
         summary=summary,
-        canvas=[width, height],
         median_seconds=round(statistics.median(seconds), 3),
     )
+    framing = ""
+    if canvas:
+        meta["canvas"] = canvas
+        framing = f"- Preferred canvas: {canvas[0]} × {canvas[1]}.\n"
     description = json.dumps(
         f"Apply the {title} editing style when the user selects it. {summary}",
         ensure_ascii=False,
@@ -137,8 +178,7 @@ description: {description}
 Use these defaults only for an explicitly selected style. The current brief takes priority.
 Keep the subject, footage and timings specific to the new project.
 
-- Preferred canvas: {width} × {height}.
-- Reference cut length (median): {meta["median_seconds"]} seconds. Adapt to complete actions.
+{framing}- Reference cut length (median): {meta["median_seconds"]} seconds. Adapt to complete actions.
 """
     with tempfile.TemporaryDirectory(dir=directory) as tmp:
         folder = Path(tmp) / slug

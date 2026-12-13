@@ -73,6 +73,8 @@
   "many_styles": "这次想用哪一个剪辑风格？",
   "no_style": "0. 从头剪，不使用已保存的风格",
   "unknown_style": "找不到指定风格，请重新选择",
+  "offer_reference": "解析报告完成后，可以把开场、卖点展示和剪辑节奏整理成可复用的 Skill。要保存吗？",
+  "bad_reference": "请选择本项目有效的参考片分镜文件 shots.json",
   "offer_save": "要把这次的剪辑方法整理成可复用的 Skill 吗？建议名「{title}」。",
   "title_required": "请使用含中文的简短风格名",
   "duplicate_style": "已有同名风格，请换一个中文名",

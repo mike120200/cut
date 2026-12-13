@@ -20,7 +20,7 @@ Keep user workspaces outside the repository. Run `doctor` to check tools.
 
 ## Read only the skill for the current stage
 
-- [Reference analysis](skills/reference-analysis/SKILL.md) for a breakdown or reference-guided edit. Stop after the report for analysis-only requests.
+- [Reference analysis](skills/reference-analysis/SKILL.md) for a breakdown or reference-guided edit. After presenting the report, follow [reference skill capture](skills/style-library/SKILL.md) even for analysis-only requests. Offer a Chinese name and ask once before saving. Only start editing if requested.
 - [Editing](skills/editing/SKILL.md) for selecting shots, creating the timeline or revising a cut.
 - [Review and delivery](skills/review-delivery/SKILL.md) for rendering, feedback and authorized Jianying handoff. Never install a draft without an actual user request.
 

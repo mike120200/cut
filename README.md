@@ -31,6 +31,8 @@ The offline review page supports jumping to shots, timestamping notes and switch
 
 Before a new edit the agent offers saved styles by Chinese display name and summary. With one style, it asks whether to reuse it. With multiple, choose one or start fresh. Revisions retain the selection.
 
+A reference breakdown alone can produce a skill. After a single or comparative report, the agent suggests a Chinese name such as 结果先行实测 and asks once before saving the hook, reveal, pacing and closing techniques. You can reuse it on a later edit without creating a draft first.
+
 After handing off the draft, the agent proposes a Chinese name such as 暖光手作爵士 and asks whether to save the style. On consent it captures reusable creative rules, canvas and typical shot length. The agent applies the preferences to new footage. Explicit project choices take priority.
 
 Personal skills live under `.agentcut/skills/` inside the workspace root, outside the repository. They are shared across projects using that root. List them with `python -m agentcut styles Studio`. See the [style guide](skills/style-library/SKILL.md) for selection and saving commands.

@@ -32,6 +32,7 @@ def main():
         "styles",
         "use-style",
         "save-style",
+        "save-reference-style",
         "add",
         "scan",
         "analyze",
@@ -46,8 +47,10 @@ def main():
         p.add_argument("name")
         if cmd == "use-style":
             p.add_argument("title", help="Exact Chinese style name, or none")
-        if cmd == "save-style":
-            p.add_argument("--title")
+        if cmd == "save-reference-style":
+            p.add_argument("manifests", type=Path, nargs="+")
+        if cmd in ("save-style", "save-reference-style"):
+            p.add_argument("--title", required=cmd == "save-reference-style")
             p.add_argument("--summary", required=True)
             p.add_argument("--rule", action="append", required=True)
         if cmd == "add":
@@ -95,6 +98,8 @@ def main():
         styles.show(project)
     elif cmd == "use-style":
         styles.choose(project, a.title)
+    elif cmd == "save-reference-style":
+        styles.save_reference(project, a.manifests, a.title, a.summary, a.rule)
     elif cmd == "save-style":
         styles.save(project, a.version, a.code, a.title, a.summary, a.rule)
     elif cmd == "add":
@@ -108,6 +113,7 @@ def main():
     elif cmd == "reference":
         manifest = reference(project, a.path, a.threshold)
         print(manifest, manifest.with_name("index.html"))
+        print(project.text["offer_reference"])
     elif cmd == "sample":
         sample(project, a.path, a.start, a.end, a.count)
     elif cmd == "render":
