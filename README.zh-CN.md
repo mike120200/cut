@@ -8,6 +8,10 @@
 
 ## 第一次对话
 
+第一次用 AI 打开项目并开始使用时，Agent 会询问是否把 AgentCut 加入用户级全局 Skill。默认在 `~/.agents/skills/agentcut/SKILL.md` 保存简短介绍和项目路径，方便 Codex、Gemini CLI 和 Antigravity 在其他目录的新会话里发现它。不会复制素材、任务记录或凭据。下载本身不运行脚本。拒绝后当前工作区不再询问，也可以选稍后再说。
+
+同意后可在新会话中说「用 AgentCut 剪一条视频」或「用 AgentCut 设置每日任务」。保留原项目目录。可在项目根目录运行 `python -m agentcut global-skill status` 查看状态，将 `status` 换成 `install` 或 `remove` 可手动安装或移除。Claude Code 和 Cursor 分别追加 `--target claude` 或 `--target cursor`。项目搬家前先移除旧入口，再从新目录安装。
+
 > 请读 AGENTS.md，帮我剪一条 40 秒的竖屏工作室日常。请先给我能点开的素材、脚本文件夹地址，也可以让我指定已有目录。没有脚本就先看素材拟个大纲。先出审片版，等我确认。
 
 也可以直接说：
@@ -26,6 +30,12 @@ Agent 会创建工作区，并返回本地文件链接。素材可以拖入目�
 | 06 参考 | 可选的参考片，独立于成片素材 |
 
 审片页支持点镜头跳转、给修改意见插入时间码。把整理出的文字发回对话即可。页面不会自行发送信息或执行导入。原始文件留在本机，但云端 Agent 可能接收你让它查看的帧、文本和路径。敏感项目应选择符合自身隐私要求的环境。
+
+## 每日任务和 Markdown 报告
+
+对 Agent 说「帮我设置每日任务」，或在 macOS 运行 `python3 -m agentcut --lang zh-CN night setup`，Windows 运行 `py -3.12 -m agentcut --lang zh-CN night setup`。填写开始时间、任务详情、报告时间和报告文件夹。额外接收方式可跳过，目前仅记录偏好。
+
+保存后会得到草稿路径。让 Agent 用指定的 AI 和工作目录预览、启用并查询状态。macOS 使用 launchd，Windows 使用任务计划程序。保持登录、联网并接通电源。笔记本请勿合盖，可以让屏幕自动熄灭，请确保电脑本身不进入睡眠。任务描述和读取的内容可能发给云端 AI。每次最多运行 20 分钟。运行 `python -m agentcut --lang zh-CN night doctor` 可单独检查环境。错过开始时间、额度不足或无法确认时，每 5 分钟复查一次。距计划开始满 1 小时或到报告时间，以较早者为准，仍未启动就跳过。[启用、验证和停用说明](docs/night-shift.zh-CN.md)
 
 ## 复用我的剪辑风格
 

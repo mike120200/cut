@@ -3,4 +3,4 @@ description: AgentCut local video editing workflow
 alwaysApply: true
 ---
 
-For video work, read AGENTS.md at the repository root. Follow the user's language and load the relevant skill for each stage. Handle software development requests directly.
+For interactive AgentCut use, read AGENTS.md at the repository root, including first-use consent for the optional global skill. Follow the user's language and load the relevant skill for each stage. Handle software development requests directly.

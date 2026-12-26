@@ -6,6 +6,17 @@ Turn footage on your computer into a reviewable rough cut and an editable Jianyi
 
 ## Start a conversation
 
+On first interactive use, your agent asks whether to save a short description
+and checkout path as a user-level skill. The shared destination is
+`~/.agents/skills/agentcut/SKILL.md` for Codex, Gemini CLI and Antigravity.
+No media, task history or credentials are copied. Declining silences the prompt
+for this workspace. Downloading alone runs nothing.
+
+Use `python -m agentcut global-skill status` to check the path. Replace `status`
+with `install` or `remove` to change it. For Claude Code or Cursor append
+`--target claude` or `--target cursor`. Remove the entry before moving a checkout,
+then install again from its new location. Try asking for AgentCut in a new session.
+
 Download the ZIP and extract it, or clone this repository. Open the root folder in Codex, Claude Code or Cursor. For other agents with vision, filesystem and terminal access, ask them to read [AGENTS.md](AGENTS.md).
 
 > Help me edit a 40-second vertical studio diary. Show me clickable folders for my footage and brief, or let me give you existing paths. Suggest an outline if I have no script. Show me a rough cut before delivering a draft.
@@ -26,6 +37,22 @@ Your workspace defaults to `~/AgentCut-Workspace`. Set `AGENTCUT_HOME` or pass `
 | 06 References | Optional reference videos kept separate from source clips |
 
 The offline review page supports jumping to shots, timestamping notes and switching languages. Copy the feedback or approval into chat. The page cannot send messages or install drafts by itself.
+
+## Daily tasks and Markdown reports
+
+Ask your agent to set up a daily task or run `python -m agentcut --lang en-US night setup`.
+Enter the start time, task details, report time and a folder for Markdown reports.
+Extra delivery methods are recorded as preferences only. Save the draft and keep its path.
+
+Use `python -m agentcut night enable DRAFT --provider codex --workdir DIRECTORY --preview`
+to review the plan. Choose `codex` or `agy`. The CLI may send the task and files it reads
+to its cloud provider. Account limits and charges apply. Remove `--preview` to register
+the execution and report timers in macOS launchd or Windows Task Scheduler.
+Stay signed in, online and plugged in with the laptop lid open. Locking or turning
+off the display is fine. Keep the computer awake. Use `python -m agentcut night doctor`
+to check the scheduler, sleep settings and quota. If a start is missed or quota is exhausted or unknown,
+AgentCut rechecks every five minutes until one hour after the scheduled start or report time, whichever comes first. Each run has a 20-minute timeout. Check with `python -m agentcut night status DRAFT`
+and stop with `python -m agentcut night disable DRAFT`. Run from a trusted checkout.
 
 ## Personal editing skills
 

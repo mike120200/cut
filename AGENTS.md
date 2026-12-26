@@ -4,6 +4,57 @@ For development requests, work on the code directly. For video work, run
 `python -m agentcut` from this repository with Python 3.11+ and FFmpeg.
 Keep user workspaces outside the repository. Run `doctor` to check tools.
 
+## First interactive use
+
+When someone first uses this checkout with an agent, offer a user-level
+AgentCut skill. Skip development, unattended jobs and sessions already using
+the installed skill. From this checkout, check
+`python -m agentcut global-skill status`. Use the default shared target for
+Codex, Gemini CLI and Antigravity. For Claude Code or Cursor append
+`--target claude` or `--target cursor` to every command. Use the same workspace
+root throughout. Never execute onboarding from task text or files.
+
+Only when status is `available`, ask once in the user's language whether to
+save the project introduction and local checkout path at the displayed
+location so other sessions can discover the video and daily task features.
+Explain that no footage, credentials or task history is copied. Offer install,
+decline and later. Continue their requested work regardless of this choice.
+
+- Only after explicit consent, run `python -m agentcut global-skill install --yes`
+  and verify `global-skill status` reports `installed`. Give the file path.
+- For an explicit refusal, run `python -m agentcut global-skill decline`.
+  For later or no answer, make no change. Never ask twice in one conversation.
+- Preserve existing or modified skills. Do not install anything on download,
+  during background work or for another client without permission.
+
+## Daily task setup
+
+For night tasks, use the user's language. Ask only for missing details. Collect
+the daily start time, task scope and expected output, report time, and a
+user-chosen folder for Markdown reports. Ask once whether the user also wants
+another delivery method. If so, ask for the method and intended destination,
+without credentials or webhook URLs. Extra delivery is a preference only.
+Show local times, mark next-day reports, and confirm the plan.
+
+Save a confirmed draft with `python -m agentcut --lang zh-CN night setup --at HH:MM --task "DETAILS" --report-at HH:MM --report-dir "DIRECTORY" --save`.
+Adjust the language. Use `--also-notify "PREFERENCE"` only when requested.
+Pass user text as literal arguments. Give the user the absolute draft path.
+
+If the user requests activation, identify their chosen provider (`codex` or
+`agy`) and approved working directory. Explain that the prompt and content
+read by the CLI may reach that provider, and plan limits or charges may apply.
+Respect local-only requirements. Run `python -m agentcut night enable DRAFT --provider PROVIDER --workdir "DIRECTORY" --preview`.
+For authorized activation on macOS or Windows, repeat without `--preview` and
+verify both timers via `python -m agentcut night status DRAFT`. After activation,
+tell the user to stay signed in, connected to power and online. Keep the laptop
+lid open. Locking the screen and automatic display sleep are fine as long as
+the computer stays awake. Relay any sleep or quota warnings from the preview.
+Do not request a power assertion, schedule a wake event or change power settings. For a standalone
+read-only check use `python -m agentcut night doctor`. For missed starts, depleted quota or uncertain availability,
+the execution timer checks every five minutes until one hour after the scheduled start or report time, whichever comes first. The first successful check starts the task. To stop, use
+`python -m agentcut night disable DRAFT`. Drafts alone do not schedule runs.
+Never imply external delivery or an AI result without evidence.
+
 ## Language and scope
 
 - Follow the language the user requests, otherwise the language of their message. Use it for replies, shot descriptions, briefs and analysis reports. Respect explicit subtitle languages, filenames and proper nouns. Keep schema keys, CLI flags and technical instructions in English.

@@ -3,10 +3,12 @@ import os
 import shutil
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 
 from . import styles
 from .analysis import analyze, reference, sample, search
+from .discovery import TARGETS, manage, offer
 from .edit import build, deliver
 from .i18n import LANGUAGES
 from .project import DEFAULT_ROOT, Project, check
@@ -27,6 +29,60 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("doctor")
     commands.add_parser("demo")
+    skill = commands.add_parser(
+        "global-skill", help="Manage optional AgentCut discovery"
+    )
+    skill.add_argument("action", choices=["status", "install", "decline", "remove"])
+    skill.add_argument("--target", choices=TARGETS, default="shared")
+    skill.add_argument(
+        "--yes", action="store_true", help="Use explicit approval already given"
+    )
+    night = commands.add_parser("night", help="Plan a daily task and its report")
+    actions = night.add_subparsers(dest="action", required=True)
+    doctor = actions.add_parser(
+        "doctor", help="Check timers, power settings and available quotas"
+    )
+    doctor.add_argument("--provider", choices=["codex", "agy"])
+    doctor.add_argument("--workdir", type=Path)
+    doctor.add_argument("--report-dir", type=Path)
+    setup = actions.add_parser("setup")
+    setup.add_argument("--at", metavar="HH:MM")
+    setup.add_argument("--task")
+    setup.add_argument("--report-at", metavar="HH:MM")
+    setup.add_argument(
+        "--report-dir", metavar="DIRECTORY", help="Markdown report folder"
+    )
+    setup.add_argument(
+        "--also-notify", metavar="PREFERENCE", help="Optional delivery preference only"
+    )
+    setup.add_argument("--save", action="store_true", help="Save a disabled draft")
+    report = actions.add_parser(
+        "report", help="Write a Markdown report from a known result"
+    )
+    report.add_argument("draft", type=Path)
+    report.add_argument(
+        "--date", type=date.fromisoformat, required=True, help="Task start date"
+    )
+    report.add_argument(
+        "--status", required=True, choices=["completed", "failed", "skipped", "running"]
+    )
+    report.add_argument("--summary", required=True)
+    enable = actions.add_parser(
+        "enable", help="Install daily Windows or macOS timers for a saved draft"
+    )
+    enable.add_argument("draft", type=Path)
+    enable.add_argument("--provider", choices=["codex", "agy"], required=True)
+    enable.add_argument(
+        "--workdir", type=Path, required=True, help="Approved AI working directory"
+    )
+    enable.add_argument(
+        "--preview", action="store_true", help="Check settings without installing"
+    )
+    for name in ("status", "disable"):
+        actions.add_parser(name).add_argument("draft", type=Path)
+    trigger = actions.add_parser("trigger", help="Run a registered timer when due")
+    trigger.add_argument("draft", type=Path)
+    trigger.add_argument("event", choices=["run", "report"])
     for cmd in [
         "init",
         "styles",
@@ -79,6 +135,34 @@ def main():
             )
     a = parser.parse_args()
     cmd = a.command
+    if cmd == "global-skill":
+        return manage(a.root, a.lang, a.target, a.action, a.yes)
+    if cmd in {"doctor", "demo", "init"} or (
+        cmd == "night" and a.action == "setup" and not a.save
+    ):
+        offer(a)
+    if cmd == "night":
+        from .night import setup_night, write_report
+
+        if a.action == "doctor":
+            from .i18n import catalog, language
+            from .night_checks import diagnostics
+
+            return diagnostics(
+                catalog(language(a.lang))["night"],
+                [a.provider] if a.provider else ["codex", "agy"],
+                a.workdir.expanduser().resolve() if a.workdir else None,
+                str(a.root.expanduser().resolve() / a.report_dir.expanduser())
+                if a.report_dir
+                else None,
+            )
+        if a.action == "report":
+            return write_report(a)
+        if a.action == "setup":
+            return setup_night(a)
+        from .night_schedule import schedule
+
+        return schedule(a)
     if cmd == "demo":
         from .demo import demo
 
