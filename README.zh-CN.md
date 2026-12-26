@@ -35,7 +35,16 @@ Agent 会创建工作区，并返回本地文件链接。素材可以拖入目�
 
 对 Agent 说「帮我设置每日任务」，或在 macOS 运行 `python3 -m agentcut --lang zh-CN night setup`，Windows 运行 `py -3.12 -m agentcut --lang zh-CN night setup`。填写开始时间、任务详情、报告时间和报告文件夹。额外接收方式可跳过，目前仅记录偏好。
 
-保存后会得到草稿路径。让 Agent 用指定的 AI 和工作目录预览、启用并查询状态。macOS 使用 launchd，Windows 使用任务计划程序。保持登录、联网并接通电源。笔记本请勿合盖，可以让屏幕自动熄灭，请确保电脑本身不进入睡眠。任务描述和读取的内容可能发给云端 AI。每次最多运行 20 分钟。运行 `python -m agentcut --lang zh-CN night doctor` 可单独检查环境。错过开始时间、额度不足或无法确认时，每 5 分钟复查一次。距计划开始满 1 小时或到报告时间，以较早者为准，仍未启动就跳过。[启用、验证和停用说明](docs/night-shift.zh-CN.md)
+保存后会得到草稿路径。让 Agent 用指定的 AI 和工作目录预览、启用并查询状态。也可以在终端操作，将 `DRAFT` 换成草稿路径，`DIRECTORY` 换成允许分析的目录。使用 Antigravity 时将 `codex` 换成 `agy`。
+
+```sh
+python -m agentcut --lang zh-CN night doctor
+python -m agentcut night enable "DRAFT" --provider codex --workdir "DIRECTORY" --preview
+```
+
+确认后去掉 `--preview` 再运行一次即可启用。用 `python -m agentcut night status "DRAFT"` 查询状态，用 `python -m agentcut night disable "DRAFT"` 停用。任务描述和读取的内容可能发给云端 AI。
+
+夜间请保持登录、联网并接通电源。笔记本请勿合盖，可以让屏幕自动熄灭，请确保电脑本身不进入睡眠。每次最多运行 20 分钟。错过开始时间、额度不足或无法确认时，每 5 分钟复查一次。距计划开始满 1 小时或到报告时间，以较早者为准，仍未启动就跳过。
 
 ## 复用我的剪辑风格
 

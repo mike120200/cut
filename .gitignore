@@ -9,6 +9,13 @@ build/
 .ruff_cache/
 .env*
 workspace/
+# Local design notes and implementation plans
+/docs/night-shift.zh-CN.md
+/docs/design/
+/docs/plans/
+/docs/**/*设计方案*.md
+/docs/**/*.design.md
+/docs/**/*.plan.md
 *.mp4
 *.mov
 *.wav

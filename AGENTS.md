@@ -3,6 +3,8 @@
 For development requests, work on the code directly. For video work, run
 `python -m agentcut` from this repository with Python 3.11+ and FFmpeg.
 Keep user workspaces outside the repository. Run `doctor` to check tools.
+Keep design notes and implementation plans local under `docs/design/` or
+`docs/plans/`. Exclude them from commits and links in published documentation.
 
 ## First interactive use
 
